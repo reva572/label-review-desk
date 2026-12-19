@@ -22,3 +22,9 @@ The demo contains four fictional support tickets. Two enter the queue at the def
 Supply a CSV with id, message, prediction and confidence columns. Use a stable, unique ID per prediction and a confidence between zero and one. Identical imports are safe to repeat. Conflicting IDs abort the whole import. A saved review survives restarts and cannot be silently overwritten. Use `python3 desk.py --db another.sqlite import demo.csv` to start a separate dataset. Pass that same database option to subsequent commands.
 
 Use `queue --cutoff 0.9` to include more tickets. The example scores are hand-written. A real classifier can be confidently wrong, so reviewing only low-confidence cases leaves some errors undiscovered.
+
+## Inspect reviewer corrections
+
+After trying the workflow above, run `python3 desk.py report`. It shows one reviewed ticket, one correction, and the ticket ID behind the Shipping to Billing correction. Confirm a prediction by reviewing it with its original label. It then counts as confirmed. Recurring corrections appear first, grouped by the exact predicted and reviewed label strings.
+
+The report covers only tickets a person has reviewed. Because the queue prioritizes uncertain predictions, its correction rate can differ from the model's error rate across all tickets.

@@ -1,7 +1,7 @@
 import io
 import sqlite3
 import unittest
-from desk import SCHEMA, ingest, pending, review
+from desk import SCHEMA, ingest, pending, review, review_report
 
 
 class WorkflowTests(unittest.TestCase):
@@ -27,3 +27,13 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(ValueError), self.db:
             ingest(self.db, io.StringIO(data))
         self.assertEqual(self.db.execute("SELECT count(*) FROM tickets").fetchone()[0], 4)
+
+    def test_report_counts_only_reviewed_and_groups_corrections(self):
+        self.assertEqual(list(review_report(self.db)), ["Reviewed: 0 | Corrected: 0 | Confirmed: 0"])
+        review(self.db, "T01", "Billing")
+        review(self.db, "T03", "Billing")
+        review(self.db, "T02", "Accounts")
+        self.assertEqual(list(review_report(self.db)), [
+            "Reviewed: 3 | Corrected: 2 | Confirmed: 1",
+            "Shipping -> Billing: 2 (T01, T03)",
+        ])
