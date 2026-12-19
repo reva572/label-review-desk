@@ -67,6 +67,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("import").add_argument("csv_file")
     commands.add_parser("queue").add_argument("--cutoff", type=float, default=0.7)
+    spot = commands.add_parser("spot-check", help="Sample unreviewed tickets above the queue cutoff")
+    spot.add_argument("--cutoff", type=float, default=0.7)
+    spot.add_argument("--limit", type=int, default=5)
     decision = commands.add_parser("review")
     decision.add_argument("id")
     decision.add_argument("label")
@@ -78,10 +81,20 @@ def main():
         if args.command == "import":
             with open(args.csv_file, newline="", encoding="utf-8") as source:
                 print(f"Added {ingest(db, source)} predictions")
-        elif args.command == "queue":
+        elif args.command in ("queue", "spot-check"):
             if not 0 <= args.cutoff <= 1:
                 raise ValueError("Cutoff must be between zero and one")
-            for ticket, message, prediction, confidence in pending(db, args.cutoff):
+            if args.command == "spot-check":
+                if args.limit < 1:
+                    raise ValueError("Limit must be positive")
+                rows = db.execute("""SELECT id,message,prediction,confidence FROM tickets
+                    WHERE label IS NULL AND confidence > ?
+                    ORDER BY random() LIMIT ?""", (args.cutoff, args.limit)).fetchall()
+                if not rows:
+                    print("No unreviewed tickets above the cutoff.")
+            else:
+                rows = pending(db, args.cutoff)
+            for ticket, message, prediction, confidence in rows:
                 print(f"{ticket}  {confidence:.0%}  {prediction}  {message}")
         elif args.command == "review":
             review(db, args.id, args.label)
