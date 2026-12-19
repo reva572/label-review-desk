@@ -1,0 +1,5 @@
+id,message,prediction,confidence
+T01,My receipt lists the wrong shipping fee,Shipping,0.38
+T02,Change the email for my invoices,Accounts,0.63
+T03,Where is my parcel?,Shipping,0.96
+T04,Please reset my password,Accounts,0.99
